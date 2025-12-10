@@ -1,0 +1,124 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Medical Inventory{% endblock %}</title>
+
+    <link rel="stylesheet" href="{% static 'css/Inventory.css' %}">
+    
+    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'assets/logos/android-chrome-512x512.png' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    <div class="sidebar" id="mySidebar">
+        <button id="toggleSidebar" class="menu-btn" onclick="toggleMenu()"> 
+            <img src="{% static 'assets/icons/Dashboard.svg' %}">
+        </button>
+
+        <div class="brand-title">
+            <img src="{% static 'assets/logos/logo.png' %}" class="logo-img"> 
+        </div>
+
+        <div class="main-links">
+            <a href="{% url 'dashboard_ui' %}" class="{% if request.resolver_match.url_name == 'dashboard_ui' %}active-page{% endif %}">
+                <img src="{% static 'assets/icons/Home.svg' %}">
+                <span class="link-text">Dashboard</span>
+            </a>
+            <a href="{% url 'inventory_ui' %}" class="{% if request.resolver_match.url_name == 'inventory_ui' %}active-page{% endif %}">
+                <img src="{% static 'assets/icons/Inventory.svg' %}">
+                <span class="link-text">Inventory</span>
+            </a>
+            <a href="{% url 'reports_ui' %}" class="{% if request.resolver_match.url_name == 'reports_ui' %}active-page{% endif %}">
+                <img src="{% static 'assets/icons/Reports.svg' %}">
+                <span class="link-text">Reports</span>
+            </a>
+            <a href="{% url 'suppliers_ui' %}" class="{% if request.resolver_match.url_name == 'suppliers_ui' %}active-page{% endif %}">
+                <img src="{% static 'assets/icons/Suppliers.svg' %}">
+                <span class="link-text">Suppliers</span>
+            </a>
+            <a href="{% url 'orders_ui' %}" class="{% if request.resolver_match.url_name == 'orders_ui' %}active-page{% endif %}">
+                <img src="{% static 'assets/icons/Orders.svg' %}">
+                <span class="link-text">Orders</span>
+            </a>
+        </div>
+
+        <div class="bottom-menu">
+            <a href="{% url 'logout_ui' %}">
+                <img src="{% static 'assets/icons/logout.png' %}"> <span class="link-text">Log Out</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="menubar" id="main-menubar">
+        <div class="search-box">
+            <img src="{% static 'assets/icons/search.png' %}" class="search-icon" alt="search">
+            <input type="text" placeholder="Search product, supplier, order">
+        </div>
+        
+        <div class="topbar-right">
+            <div class="notification-wrapper" style="position: relative; margin-right: 20px; cursor: pointer;">
+                <img src="{% static 'assets/icons/bell.png' %}" class="icon" onclick="toggleNotifications()" style="width: 20px; height: 20px; opacity: 0.6;">
+                
+                <span id="notification-dot" style="
+                    display: none;
+                    position: absolute;
+                    top: -2px;
+                    right: -2px;
+                    width: 8px;
+                    height: 8px;
+                    background-color: #D92D20;
+                    border-radius: 50%;
+                    border: 2px solid #fff;">
+                </span>
+
+                <div id="notification-dropdown" style="
+                    display: none;
+                    position: absolute;
+                    top: 35px;
+                    right: 0;
+                    width: 280px;
+                    background: white;
+                    border: 1px solid #eee;
+                    border-radius: 8px;
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                    z-index: 1000;
+                    overflow: hidden;">
+                    
+                    <div style="padding: 12px 15px; border-bottom: 1px solid #eee; font-weight: 700; font-size: 13px; background: #fafafa; color: #333;">
+                        Low Stock Alerts
+                    </div>
+                    
+                    <div id="notification-list" style="max-height: 250px; overflow-y: auto;">
+                        <div style="padding: 20px; text-align: center; color: #888; font-size: 12px;">Loading alerts...</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="user-info" style="display: flex; align-items: center; margin-left: 15px;">
+                {% if user.is_authenticated %}
+                    <span style="font-weight: 600; color: #333; font-size: 14px;">
+                        Hello, {{ user.username|title }}
+                    </span>
+                {% else %}
+                    <span style="color: #666; font-size: 14px;">Guest</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="content">
+        {% block content %}
+        {% endblock %}
+    </div>
+    
+    <script src="{% static 'js/menubar.js' %}"></script>
+    
+    {% block extra_js %}{% endblock %}
+
+</body>
+</html>

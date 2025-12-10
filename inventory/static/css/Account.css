@@ -1,0 +1,258 @@
+/* =========================================
+   1. GLOBAL STYLES
+   ========================================= */
+body {
+    background-color: #CCE9E3;
+    margin: 0px;
+    font-family: 'Nunito Sans', sans-serif;
+    overflow-x: hidden; 
+}
+
+a {
+    text-decoration: none;
+}
+
+/* =========================================
+   2. TOP MENUBAR (LOCKED)
+   ========================================= */
+.menubar {
+    position: fixed;
+    left: 0px;   
+    top: 0px;
+    height: 70px;
+    width: 100%; 
+    background: #ffffff;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 0 40px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    z-index: 10; 
+    box-sizing: border-box;
+}
+
+.search-box {
+    display: flex;
+    align-items: center;
+    width: 600px;
+    height: 40px;
+    border: 2px solid #eee;
+    border-radius: 4px;
+    padding: 0 10px;
+    background-color: #fff;
+    position: absolute; 
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.search-icon {
+    width: 16px;
+    height: 16px;
+    opacity: 0.5;
+    margin-right: 10px;
+}
+
+.search-box input {
+    border: none;
+    outline: none;
+    width: 100%;
+    font-size: 14px;
+    color: #666;
+    font-family: 'Nunito Sans', sans-serif;
+}
+
+.topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 20px; 
+}
+
+.topbar-right .icon {
+    width: 20px;
+    height: 20px;
+    opacity: 0.6; 
+    cursor: pointer;
+}
+
+.topbar-right .profile {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    object-fit: cover;
+    cursor: pointer;
+}
+
+/* =========================================
+   3. SIDEBAR (Solid Teal)
+   ========================================= */
+.sidebar {
+    background-color: #37D7C7; /* Always Teal */
+    margin: 0;
+    padding: 0;
+    width: 60px; 
+    height: 100vh;
+    position: fixed;  
+    top: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start; /* Aligns items to the left */
+    box-shadow: 4px 4px 12px rgba(0, 0, 0, 0.15);
+    z-index: 20; 
+    white-space: nowrap; 
+    transition: width 0.5s ease; 
+}
+
+/* --- Menu Button --- */
+.menu-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    outline: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 35px;
+    padding-bottom: 10px; 
+    margin-top: 15px; 
+    margin-bottom: 0px; 
+    /* Center button in 60px strip: (60-35)/2 = 12.5 */
+    margin-left: 12.5px; 
+    border-bottom: 2px solid rgba(0, 0, 0, 0.2);
+    cursor: pointer;
+    flex-shrink: 0; 
+    z-index: 22;
+}
+
+/* --- Brand Logo Area (White Background) --- */
+.brand-title {
+    position: absolute;
+    top: 3px;
+    left: 57px;
+    width: calc(280px - 60px); 
+    height: 65px;
+    
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    
+    opacity: 0; 
+    transition: opacity 0.5s ease;
+    border-bottom: 1px solid #f0f0f0;
+    background-color: #ffffff; /* Keeps logo on white */
+    z-index: 21;
+    overflow: hidden;
+    pointer-events: none;
+    border-radius: 50px;
+    box-shadow: 10px 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.logo-img {
+    width: 280px; 
+}
+
+/* --- Main Links Group --- */
+.main-links {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 10px; 
+}
+
+.bottom-menu {
+    width: 100%;
+    margin-top: auto; 
+    margin-bottom: 20px; 
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* =========================================
+   4. LINKS & HOVER EFFECTS
+   ========================================= */
+.sidebar a {
+    display: flex;
+    align-items: center;
+    width: 90%; 
+    padding: 12px 0;
+    position: relative;
+    border-radius: 20px; 
+    margin: 2px auto; 
+    transition: 0.3s;
+}
+
+/* CHANGE: Darker Cyan Hover Effect */
+.sidebar a:hover {
+    background-color: rgba(0, 0, 0, 0.1); 
+}
+
+.sidebar a img {
+    width: 24px;
+    height: 24px;
+    margin-left: 18px; 
+    flex-shrink: 0;
+    object-fit: contain;
+    transition: margin-left 0.5s ease; 
+}
+
+.link-text {
+    color: #333;
+    font-size: 15px;
+    font-weight: 600;
+    margin-left: 45px; 
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s ease, margin-left 0.5s ease;
+}
+
+/* =========================================
+   5. ACTIVE STATE (NO GRADIENT)
+   ========================================= */
+.sidebar.active {
+    width: 280px;
+}
+
+/* 1. Show Logo Rectangle */
+.sidebar.active .brand-title {
+    opacity: 1; 
+    pointer-events: auto;
+}
+
+/* 2. Slide Icons */
+.sidebar.active a img {
+    margin-left: 25px; 
+}
+.sidebar.active .bottom-menu img {
+    margin-left: 25px; 
+}
+
+/* 3. Show Text */
+.sidebar.active .link-text {
+    opacity: 1;
+    pointer-events: auto;
+    margin-left: 15px; 
+}
+/* =========================================
+   ACTIVE PAGE HIGHLIGHT
+   ========================================= */
+/* This class is added automatically by JavaScript */
+.sidebar a.active-page {
+    /* Darker background than the hover effect */
+    background-color: rgba(0, 0, 0, 0.2); 
+    font-weight: bold;
+}
+
+/* Ensure the text inside also looks active */
+.sidebar a.active-page .link-text {
+    color: #000; /* Darker black text */
+}
+/* =========================================
+   6. CONTENT
+   ========================================= */
+.content {
+    padding-top: 80px; 
+    padding-left: 80px; 
+    transition: 0.5s ease;
+}

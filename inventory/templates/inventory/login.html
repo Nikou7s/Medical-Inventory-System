@@ -1,0 +1,74 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head >
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventory Manager</title>
+  <link rel="stylesheet" href="{% static 'css/Login.css' %}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'assets/logos/android-chrome-512x512.png' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,opsz,wght@0,6..12,200..1000;1,6..12,200..1000&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="container">
+
+    <div class="box1"> <img src="{% static 'assets/logos/logo2-.png' %}" class="box1-img"></div>
+
+    <div class="box2">
+      <img src="{% static 'assets/logos/favicon.png' %}" class="box2-img">
+      <div class="box2-1">
+        <div class="form-wrapper">
+
+          <h1>Login to your Account</h1>
+          <p>See what is going on with your business</p>
+
+          {% if messages %}
+            <div style="background-color: #ffebee; color: #c62828; padding: 10px; border-radius: 4px; margin-bottom: 15px; font-size: 14px; text-align: center;">
+                {% for message in messages %}
+                    {{ message }}
+                {% endfor %}
+            </div>
+          {% endif %}
+
+          <form method="POST" action=""> 
+              {% csrf_token %}
+              
+              <div class="input-group">
+                <input type="text" name="username" required>
+                <label>Username</label> 
+              </div>
+
+              <div class="input-group">
+                <input type="password" id="passwordInput" name="password" required>
+                <label>Password</label> 
+                <img src="{% static 'assets/icons/eye.png' %}" class="eye-icon" onclick="togglePassword()">
+              </div>
+
+              <div class="remember-row">
+                  <label><input type="checkbox"> Remember Me</label>
+                  <a href="#">Forgot Password?</a>
+              </div>
+
+              <button type="submit" class="login-btn">Login</button>
+          </form>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+      function togglePassword() {
+          const passwordField = document.getElementById("passwordInput");
+          if (passwordField.type === "password") {
+              passwordField.type = "text";
+          } else {
+              passwordField.type = "password";
+          }
+      }
+  </script>
+</body>
+</html>

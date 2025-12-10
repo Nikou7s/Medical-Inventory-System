@@ -1,0 +1,186 @@
+{% extends 'inventory/base.html' %}
+{% load static %}
+
+{% block title %}Product Details - Medical Store{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/ProductView.css' %}">
+<style>
+    /* Inline override for specific layout changes */
+    .details-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr; /* Equal 50/50 split */
+        gap: 60px; /* More breathing room */
+    }
+    
+    .section-title {
+        border-bottom: 1px solid #eee;
+        padding-bottom: 10px;
+        margin-bottom: 20px;
+        color: #333;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-size: 12px;
+    }
+
+    .stock-big-number {
+        font-size: 32px;
+        font-weight: 700;
+        color: #333;
+        margin-bottom: 5px;
+    }
+
+    .stock-status-badge {
+        display: inline-block;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        background-color: #f0f0f0;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="product-view-wrapper">
+    
+    <div id="loading-msg" style="text-align: center; margin-top: 50px;">
+        <p>Loading Product Details...</p>
+    </div>
+
+    <div class="card product-card" id="main-card" style="display: none;">
+        
+        <div class="prod-header">
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <a href="{% url 'inventory_ui' %}" style="text-decoration: none; color: #555; font-size: 20px;">←</a>
+                <h3 id="detail-name" style="margin: 0;">Product Name</h3> 
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-outline" onclick="alert('Edit feature coming soon')">Edit</button>
+                <button class="btn btn-outline">Download</button>
+            </div>
+        </div>
+
+        <div class="prod-tabs">
+            <div class="tab active">Overview</div>
+            <div class="tab">Purchases</div>
+            <div class="tab">Adjustments</div>
+            <div class="tab">History</div>
+        </div>
+
+        <div class="details-grid">
+            
+            <div class="details-left">
+                <h4 class="section-title">General Information</h4>
+                
+                <div class="info-row">
+                    <span class="label">Product Name</span>
+                    <span class="value" id="val-name">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Category</span>
+                    <span class="value" id="val-category">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Unit Price</span>
+                    <span class="value" id="val-price">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Expiry Date</span>
+                    <span class="value" id="val-expiry">-</span>
+                </div>
+            </div>
+
+            <div class="details-right">
+                <h4 class="section-title">Inventory Status</h4>
+
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 30px;">
+                    <div>
+                        <span class="label" style="display: block; margin-bottom: 5px;">Quantity in Hand</span>
+                        <div class="stock-big-number" id="val-stock">0</div>
+                    </div>
+                    <div>
+                        <span class="label" style="display: block; margin-bottom: 5px;">Current Status</span>
+                        <div id="val-status-badge" class="stock-status-badge">Checking...</div>
+                    </div>
+                </div>
+
+                <div class="info-row">
+                    <span class="label">Threshold Value</span>
+                    <span class="value" id="val-threshold">-</span>
+                </div>
+
+                <h4 class="section-title mt-30">Storage Location</h4>
+                <div class="info-row">
+                    <span class="label">Store Branch</span>
+                    <span class="value">Main Store</span>
+                </div>
+                <div class="info-row">
+                    <span class="label">Rack / Bin</span>
+                    <span class="value">A-12 (Simulated)</span>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const productId = "{{ product_id }}"; 
+        if(productId) fetchProductDetails(productId);
+    });
+
+    async function fetchProductDetails(id) {
+        try {
+            const response = await fetch(`/medical-inventory/api/products/${id}/`);
+            if (!response.ok) {
+                document.getElementById('loading-msg').innerText = "Product not found.";
+                return;
+            }
+            const data = await response.json();
+
+            // --- Populate Left Column ---
+            document.getElementById('detail-name').innerText = data.name;
+            document.getElementById('val-name').innerText = data.name;
+            document.getElementById('val-category').innerText = data.category || 'General';
+            document.getElementById('val-price').innerText = '₹ ' + data.price;
+            document.getElementById('val-expiry').innerText = data.expiry_date || 'N/A';
+
+            // --- Populate Right Column ---
+            document.getElementById('val-threshold').innerText = data.threshold_value + " Units";
+            document.getElementById('val-stock').innerText = data.stock_quantity;
+
+            // --- Status Logic ---
+            const badge = document.getElementById('val-status-badge');
+            const qty = parseInt(data.stock_quantity);
+            const thresh = parseInt(data.threshold_value);
+
+            if (qty === 0) {
+                badge.innerText = "Out of Stock";
+                badge.style.backgroundColor = "#FEF3F2"; // Light Red
+                badge.style.color = "#D92D20";
+            } else if (qty <= thresh) {
+                badge.innerText = "Low Stock";
+                badge.style.backgroundColor = "#FFFAEB"; // Light Orange
+                badge.style.color = "#B54708";
+            } else {
+                badge.innerText = "In Stock";
+                badge.style.backgroundColor = "#ECFDF3"; // Light Green
+                badge.style.color = "#027A48";
+            }
+
+            document.getElementById('loading-msg').style.display = 'none';
+            document.getElementById('main-card').style.display = 'block';
+
+        } catch (error) {
+            console.error(error);
+            document.getElementById('loading-msg').innerText = "Error loading data.";
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,388 @@
+{% extends 'inventory/base.html' %}
+{% load static %}
+
+{% block title %}Inventory - Medical Store{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/Inventory.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="inventory-wrapper">
+    <div class="card header-card">
+        <h3>Overall Inventory</h3>
+        <div class="inventory-stats-grid">
+            <div class="inv-stat text-blue">
+                <h4>Categories</h4>
+                <div class="inv-value" id="stat-categories">0</div> 
+                <div class="inv-sub">Last 7 days</div>
+            </div>
+            <div class="inv-stat text-orange border-left">
+                <h4>Total Products</h4>
+                <div class="inv-row">
+                    <div class="inv-col">
+                        <div class="inv-value" id="stat-total-products">0</div>
+                        <div class="inv-sub">Last 7 days</div>
+                    </div>
+                    <div class="inv-col">
+                        <div class="inv-value" id="stat-revenue">₹0</div> 
+                        <div class="inv-sub">Revenue</div>
+                    </div>
+                </div>
+            </div>
+            <div class="inv-stat text-purple border-left">
+                <h4>Top Selling</h4>
+                <div class="inv-row">
+                    <div class="inv-col">
+                        <div class="inv-value" id="stat-top-selling">5</div>
+                        <div class="inv-sub">Last 7 days</div>
+                    </div>
+                    <div class="inv-col">
+                        <div class="inv-value">₹2500</div>
+                        <div class="inv-sub">Cost</div>
+                    </div>
+                </div>
+            </div>
+            <div class="inv-stat text-red border-left">
+                <h4>Low Stocks</h4>
+                <div class="inv-row">
+                    <div class="inv-col">
+                        <div class="inv-value" id="stat-low-stock">0</div>
+                        <div class="inv-sub">Ordered</div>
+                    </div>
+                    <div class="inv-col">
+                        <div class="inv-value" id="stat-out-stock">0</div>
+                        <div class="inv-sub">Not in stock</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card table-card">
+        <div class="table-top-bar">
+            <h3>Products</h3>
+            <div class="action-buttons">
+                <button class="btn btn-primary" onclick="openModal()">Add Product</button>
+                
+                <button class="btn btn-outline" onclick="toggleFilter()" id="filter-btn">
+                    <img src="{% static 'assets/icons/filter.png' %}"> 
+                    <span>Filter: All</span>
+                </button>
+                
+                <button class="btn btn-outline" onclick="downloadCSV()">Download all</button>
+            </div>
+        </div>
+
+        <table class="inventory-table">
+            <thead>
+                <tr>
+                    <th>Products</th>
+                    <th>Buying Price</th>
+                    <th>Quantity</th>
+                    <th>Threshold Value</th>
+                    <th>Expiry Date</th>
+                    <th>Availability</th>
+                </tr>
+            </thead>
+            <tbody id="inventory-table-body">
+                <tr><td colspan="6" style="text-align:center;">Loading...</td></tr>
+            </tbody>
+        </table>
+
+        <div class="pagination">
+            <button class="page-btn" id="btn-prev" onclick="changePage(-1)">Previous</button>
+            <span id="page-info">Page 1 of 1</span>
+            <button class="page-btn" id="btn-next" onclick="changePage(1)">Next</button>
+        </div>
+    </div>
+</div>
+
+<div id="addProductModal" class="modal-overlay" style="display: none;">
+    <div class="modal-box">
+        <h3>New Product</h3>
+        
+        <form class="product-form" onsubmit="event.preventDefault(); saveProduct();">
+            <div class="form-group">
+                <label>Product Name</label>
+                <input type="text" id="new-name" placeholder="Enter product name" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Category</label>
+                <select id="new-category">
+                    <option value="Medicine">Medicine</option>
+                    <option value="Equipment">Equipment</option>
+                    <option value="Supplements">Supplements</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Buying Price</label>
+                <input type="number" id="new-price" placeholder="Enter buying price" step="0.01" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Quantity</label>
+                <input type="number" id="new-qty" placeholder="Enter product quantity" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Expiry Date</label>
+                <input type="date" id="new-expiry" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Threshold Value</label>
+                <input type="number" id="new-threshold" placeholder="Enter threshold value" value="10">
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" onclick="closeModal()">Discard</button>
+                <button type="submit" class="btn btn-primary">Add Product</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // --- GLOBAL VARIABLES ---
+    let allProducts = [];
+    let filteredProducts = [];
+    let currentPage = 1;
+    const rowsPerPage = 8;
+    let isFilterActive = false;
+
+    document.addEventListener('DOMContentLoaded', function() {
+        fetchInventory();
+    });
+
+    // --- MODAL CONTROLS ---
+    function openModal() { document.getElementById('addProductModal').style.display = 'flex'; }
+    function closeModal() { document.getElementById('addProductModal').style.display = 'none'; }
+
+    // --- SAVE PRODUCT ---
+    async function saveProduct() {
+        const productData = {
+            name: document.getElementById('new-name').value,
+            category: document.getElementById('new-category').value,
+            price: document.getElementById('new-price').value,
+            stock_quantity: document.getElementById('new-qty').value,
+            expiry_date: document.getElementById('new-expiry').value,
+            threshold_value: document.getElementById('new-threshold').value
+        };
+
+        try {
+            const response = await fetch('/medical-inventory/api/products/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify(productData)
+            });
+
+            if (response.ok) {
+                alert('Product Added Successfully!');
+                closeModal();
+                document.querySelector('.product-form').reset();
+                fetchInventory(); 
+            } else {
+                const errorData = await response.json();
+                alert('Error adding product: ' + JSON.stringify(errorData));
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Failed to connect to server.');
+        }
+    }
+
+    // --- FETCH INVENTORY ---
+    async function fetchInventory() {
+        try {
+            const response = await fetch('/medical-inventory/api/products/');
+            if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
+
+            const data = await response.json();
+            allProducts = data; 
+            filteredProducts = data; // Default view is all products
+            
+            renderTable();
+            updateStats(allProducts);
+
+        } catch (error) {
+            console.error('Error loading inventory:', error);
+            document.getElementById('inventory-table-body').innerHTML = '<tr><td colspan="6" style="text-align:center; color:red;">Failed to load data.</td></tr>';
+        }
+    }
+
+    // --- RENDER TABLE (With Pagination) ---
+    function renderTable() {
+        const tableBody = document.getElementById('inventory-table-body');
+        tableBody.innerHTML = ''; 
+
+        if (filteredProducts.length === 0) {
+            tableBody.innerHTML = '<tr><td colspan="6" style="text-align:center;">No products found.</td></tr>';
+            updatePaginationControls(0);
+            return;
+        }
+
+        // Pagination Logic
+        const start = (currentPage - 1) * rowsPerPage;
+        const end = start + rowsPerPage;
+        const pageData = filteredProducts.slice(start, end);
+
+        pageData.forEach(product => {
+            const qty = parseInt(product.stock_quantity) || 0;
+            const threshold = parseInt(product.threshold_value) || 10;
+
+            let statusClass = 'status-in';
+            let statusText = 'In-stock';
+
+            if (qty === 0) {
+                statusClass = 'status-out';
+                statusText = 'Out of stock';
+            } else if (qty <= threshold) {
+                statusClass = 'status-low';
+                statusText = 'Low stock';
+            }
+
+            const row = `
+                <tr style="cursor: pointer;" onclick="window.location.href='/medical-inventory/product/${product.id}/'">
+                    <td>${product.name}</td>
+                    <td>₹${product.price}</td>
+                    <td>${qty} Packets</td>
+                    <td>${threshold} Packets</td>
+                    <td>${product.expiry_date || '-'}</td>
+                    <td class="${statusClass}">${statusText}</td>
+                </tr>
+            `;
+            tableBody.innerHTML += row;
+        });
+
+        updatePaginationControls(filteredProducts.length);
+    }
+
+    // --- PAGINATION CONTROLS ---
+    function updatePaginationControls(totalItems) {
+        const totalPages = Math.ceil(totalItems / rowsPerPage) || 1;
+        document.getElementById('page-info').innerText = `Page ${currentPage} of ${totalPages}`;
+        
+        const btnPrev = document.getElementById('btn-prev');
+        const btnNext = document.getElementById('btn-next');
+
+        btnPrev.disabled = (currentPage === 1);
+        btnPrev.style.opacity = (currentPage === 1) ? "0.5" : "1";
+
+        btnNext.disabled = (currentPage === totalPages);
+        btnNext.style.opacity = (currentPage === totalPages) ? "0.5" : "1";
+    }
+
+    function changePage(direction) {
+        currentPage += direction;
+        renderTable();
+    }
+
+    // --- FILTER FUNCTIONALITY ---
+    function toggleFilter() {
+        isFilterActive = !isFilterActive;
+        const btn = document.getElementById('filter-btn');
+        const span = btn.querySelector('span');
+
+        if (isFilterActive) {
+            // Show only Low/Out of Stock
+            filteredProducts = allProducts.filter(p => {
+                const qty = parseInt(p.stock_quantity) || 0;
+                const thresh = parseInt(p.threshold_value) || 10;
+                return qty <= thresh; 
+            });
+            
+            span.innerText = "Filter: Low Stock";
+            btn.style.backgroundColor = "#fff4e5"; 
+            btn.style.borderColor = "#E19133";
+            btn.style.color = "#d97706";
+        } else {
+            // Show All
+            filteredProducts = allProducts;
+            span.innerText = "Filter: All";
+            btn.style.backgroundColor = "white";
+            btn.style.borderColor = "#ddd";
+            btn.style.color = "#555";
+        }
+        
+        currentPage = 1; // Reset to page 1
+        renderTable();
+    }
+
+    // --- DOWNLOAD CSV ---
+    function downloadCSV() {
+        if (filteredProducts.length === 0) { alert("No data to download."); return; }
+
+        let csvContent = "data:text/csv;charset=utf-8,";
+        csvContent += "Product Name,Category,Price,Quantity,Threshold,Expiry Date\n";
+
+        filteredProducts.forEach(p => {
+            const row = [
+                `"${p.name}"`,
+                `"${p.category}"`,
+                `"${p.price}"`,
+                `"${p.stock_quantity}"`,
+                `"${p.threshold_value}"`,
+                `"${p.expiry_date}"`
+            ].join(",");
+            csvContent += row + "\n";
+        });
+
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", "inventory_list.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    // --- STATS UPDATE ---
+    function updateStats(data) {
+        let lowStockCount = 0;
+        let outOfStockCount = 0;
+        let uniqueCategories = new Set();
+        let totalRevenueEstimate = 0;
+
+        data.forEach(product => {
+            if (product.category) uniqueCategories.add(product.category);
+            const qty = parseInt(product.stock_quantity) || 0;
+            const price = parseFloat(product.price) || 0;
+            const threshold = parseInt(product.threshold_value) || 10; 
+
+            totalRevenueEstimate += (qty * price);
+
+            if (qty === 0) outOfStockCount++;
+            else if (qty <= threshold) lowStockCount++;
+        });
+
+        if(document.getElementById('stat-categories')) document.getElementById('stat-categories').innerText = uniqueCategories.size;
+        if(document.getElementById('stat-total-products')) document.getElementById('stat-total-products').innerText = data.length;
+        if(document.getElementById('stat-low-stock')) document.getElementById('stat-low-stock').innerText = lowStockCount;
+        if(document.getElementById('stat-out-stock')) document.getElementById('stat-out-stock').innerText = outOfStockCount;
+        if(document.getElementById('stat-revenue')) document.getElementById('stat-revenue').innerText = "₹" + totalRevenueEstimate.toLocaleString();
+    }
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %}

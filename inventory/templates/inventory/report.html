@@ -1,0 +1,232 @@
+{% extends 'inventory/base.html' %}
+{% load static %}
+
+{% block title %}Reports - Medical Store{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/Report.css' %}">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="reports-grid">
+
+    <div class="top-row-wrapper">
+        
+        <div class="card overview-card">
+            <h3>Overview</h3>
+            
+            <div class="stats-row top-stats">
+                <div class="stat-box">
+                    <h2 class="val" id="rep-profit">₹0</h2>
+                    <p class="label">Total Profit</p>
+                </div>
+                <div class="stat-box">
+                    <h2 class="val text-orange" id="rep-revenue">₹0</h2>
+                    <p class="label text-orange">Revenue</p>
+                </div>
+                <div class="stat-box">
+                    <h2 class="val text-purple" id="rep-sales">0</h2>
+                    <p class="label text-purple">Sales Count</p>
+                </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="stats-row bottom-stats">
+                <div class="stat-box">
+                    <h4>₹1,17,432</h4>
+                    <p class="label">Net purchase value</p>
+                </div>
+                <div class="stat-box">
+                    <h4>₹80,432</h4>
+                    <p class="label">Net sales value</p>
+                </div>
+                <div class="stat-box">
+                    <h4>₹30,432</h4>
+                    <p class="label">MoM Profit</p>
+                </div>
+                <div class="stat-box">
+                    <h4>₹1,10,432</h4>
+                    <p class="label">YoY Profit</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="card category-card">
+            <div class="card-header">
+                <h3>Best selling category</h3>
+                <a href="#" class="see-all">See All</a>
+            </div>
+            <table class="simple-table">
+                <thead>
+                    <tr>
+                        <th>Category</th>
+                        <th>Turn Over</th>
+                        <th>Increase By</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Medicine</td>
+                        <td>₹26,000</td>
+                        <td class="text-green">3.2%</td>
+                    </tr>
+                    <tr>
+                        <td>Equipment</td>
+                        <td>₹22,000</td>
+                        <td class="text-green">2%</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+    <div class="card chart-card">
+        <div class="card-header">
+            <h3>Profit & Revenue</h3>
+            <button class="weekly-btn">
+                <img src="{% static 'assets/icons/calendar.png' %}"> 
+                <span>Last 7 Days</span>
+            </button>
+        </div>
+        
+        <div class="chart-area" style="position: relative; height: 300px; width: 100%; padding: 10px;">
+            <canvas id="revenueChart"></canvas>
+        </div>
+    </div>
+
+    <div class="card product-card">
+        <div class="card-header">
+            <h3>Best selling product</h3>
+            <a href="#" class="see-all" onclick="downloadProductReport()">Download Report</a>
+        </div>
+        <table class="detail-table">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th>Remaining Quantity</th>
+                    <th>Turn Over</th>
+                    <th>Increase By</th>
+                </tr>
+            </thead>
+            <tbody>
+                 <tr>
+                    <td>Paracetamol</td>
+                    <td>Medicine</td>
+                    <td>225 Packets</td>
+                    <td>₹17,000</td>
+                    <td class="text-green">2.3%</td>
+                </tr>
+                <tr>
+                    <td>Wheelchair</td>
+                    <td>Equipment</td>
+                    <td>5 Units</td>
+                    <td>₹12,000</td>
+                    <td class="text-green">1.3%</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        fetchReportData();
+    });
+
+    async function fetchReportData() {
+        try {
+            // Fetch data from the Dashboard API
+            const response = await fetch('/medical-inventory/api/dashboard/');
+            const data = await response.json();
+
+            // 1. Update Top Stats
+            if(data.sales) {
+                document.getElementById('rep-revenue').innerText = "₹" + data.sales.revenue.toLocaleString();
+                document.getElementById('rep-sales').innerText = data.sales.count;
+                
+                // Simple Profit Calculation (Est. 20% margin for demo)
+                const estimatedProfit = Math.round(data.sales.revenue * 0.2);
+                document.getElementById('rep-profit').innerText = "₹" + estimatedProfit.toLocaleString();
+            }
+
+            // 2. Render Graph if data exists
+            if(data.graph && data.graph.labels) {
+                renderChart(data.graph.labels, data.graph.data);
+            }
+
+        } catch (error) {
+            console.error("Error fetching report data:", error);
+        }
+    }
+
+    function renderChart(labels, revenueData) {
+        const ctx = document.getElementById('revenueChart').getContext('2d');
+        
+        // Create a beautiful gradient fill
+        const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+        gradient.addColorStop(0, 'rgba(13, 110, 253, 0.2)'); // Blue with opacity
+        gradient.addColorStop(1, 'rgba(13, 110, 253, 0)');   // Transparent
+
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels, // Dates from API
+                datasets: [{
+                    label: 'Revenue',
+                    data: revenueData, // Sales values from API
+                    borderColor: '#0D6EFD', // Bootstrap Primary Blue
+                    backgroundColor: gradient,
+                    borderWidth: 2,
+                    tension: 0.4, // Makes the line curved (smooth)
+                    pointRadius: 4,
+                    pointBackgroundColor: '#fff',
+                    pointBorderColor: '#0D6EFD',
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#fff',
+                        titleColor: '#333',
+                        bodyColor: '#333',
+                        borderColor: '#eee',
+                        borderWidth: 1,
+                        displayColors: false,
+                        callbacks: {
+                            label: function(context) {
+                                return 'Revenue: ₹' + context.parsed.y.toLocaleString();
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { borderDash: [5, 5], color: '#f0f0f0' },
+                        ticks: { font: { size: 11 }, color: '#888' }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { size: 11 }, color: '#888' }
+                    }
+                }
+            }
+        });
+    }
+
+    function downloadProductReport() {
+        alert("Downloading Full Report... (Simulated)");
+    }
+</script>
+{% endblock %}

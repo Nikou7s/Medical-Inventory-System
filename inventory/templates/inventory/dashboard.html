@@ -1,0 +1,282 @@
+{% extends 'inventory/base.html' %}
+{% load static %}
+
+{% block title %}Dashboard - Medical Store{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/Dashboard.css' %}">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid">
+    
+    <div class="grid-column">
+        
+        <div class="card">
+            <div class="card-header">
+                <h3>Sales Overview</h3>
+            </div>
+            <div class="mini-stats-grid">
+                <div class="stat-item">
+                    <div class="stat-info">
+                        <h4 id="dash-sales-count">0</h4>
+                        <p>Sales Count</p>
+                    </div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-info">
+                        <h4 id="dash-revenue">₹0</h4>
+                        <p>Revenue</p>
+                    </div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-info">
+                        <h4 id="dash-profit">₹0</h4>
+                        <p>Profit (Est.)</p>
+                    </div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-info">
+                        <h4 id="dash-cost">₹0</h4>
+                        <p>Cost</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="flex-grow: 1;">
+            <div class="card-header">
+                <h3>Sales & Purchase</h3>
+                <button class="weekly-btn" id="period-btn" onclick="togglePeriod()">Weekly</button>
+            </div>
+            <div class="chart-container" style="position: relative; height: 300px; width: 100%;">
+                <canvas id="salesChart"></canvas>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h3>Top Selling Stock</h3>
+                <a href="{% url 'inventory_ui' %}" class="see-all">See All</a>
+            </div>
+            <table class="stock-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Category</th>
+                        <th>Sold</th>
+                        <th>Price</th>
+                    </tr>
+                </thead>
+                <tbody id="top-selling-body">
+                    <tr><td colspan="4" style="text-align:center; color:#888;">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="grid-column">
+        
+        <div class="card">
+            <div class="card-header">
+                <h3>Inventory Summary</h3>
+            </div>
+            <div class="summary-grid">
+                <div class="summary-item">
+                    <h4 id="dash-qty-hand">0</h4> 
+                    <p>Quantity in Hand</p>
+                </div>
+                <div class="summary-item">
+                    <h4 id="dash-to-receive">0</h4>
+                    <p>To be received</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h3>Product Summary</h3>
+            </div>
+            <div class="summary-grid">
+                <div class="summary-item">
+                    <h4 id="dash-suppliers">5</h4>
+                    <p>Suppliers</p>
+                </div>
+                <div class="summary-item">
+                    <h4 id="dash-categories">0</h4>
+                    <p>Categories</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h3>Low Quantity Stock</h3>
+                <a href="{% url 'inventory_ui' %}" class="see-all">See All</a>
+            </div>
+            <div class="product-list" id="low-stock-list">
+                <p style="text-align:center; color:#888;">Loading...</p>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let salesChartInstance = null;
+    let currentPeriod = 'weekly';
+
+    document.addEventListener('DOMContentLoaded', function() {
+        fetchDashboardData(currentPeriod);
+    });
+
+    // --- 1. TOGGLE BUTTON LOGIC ---
+    function togglePeriod() {
+        const btn = document.getElementById('period-btn');
+        if (currentPeriod === 'weekly') {
+            currentPeriod = 'monthly';
+            btn.innerText = 'Monthly';
+            btn.style.color = '#0D6EFD';
+            btn.style.borderColor = '#0D6EFD';
+        } else {
+            currentPeriod = 'weekly';
+            btn.innerText = 'Weekly';
+            btn.style.color = '#666';
+            btn.style.borderColor = '#ddd';
+        }
+        fetchDashboardData(currentPeriod);
+    }
+
+    // --- 2. FETCH DATA FROM API ---
+    async function fetchDashboardData(period) {
+        try {
+            const response = await fetch(`/medical-inventory/api/dashboard/?period=${period}`);
+            const data = await response.json();
+
+            // Fill Sales Stats
+            if(data.sales) {
+                document.getElementById('dash-sales-count').innerText = data.sales.count;
+                document.getElementById('dash-revenue').innerText = "₹" + data.sales.revenue.toLocaleString();
+                
+                const estProfit = Math.round(data.sales.revenue * 0.25);
+                const estCost = data.sales.revenue - estProfit;
+                
+                document.getElementById('dash-profit').innerText = "₹" + estProfit.toLocaleString();
+                document.getElementById('dash-cost').innerText = "₹" + estCost.toLocaleString();
+            }
+
+            // Fill Inventory Stats
+            if(data.inventory) {
+                document.getElementById('dash-qty-hand').innerText = data.inventory.hand_quantity;
+                document.getElementById('dash-categories').innerText = data.inventory.categories;
+                document.getElementById('dash-to-receive').innerText = "12"; // Placeholder
+            }
+
+            // Render Chart
+            if(data.graph) {
+                renderDashboardChart(data.graph.labels, data.graph.data);
+            }
+
+            // Fetch secondary data
+            fetchLowStockAndTopSelling();
+
+        } catch (error) {
+            console.error("Dashboard Data Error:", error);
+        }
+    }
+
+    // --- 3. RENDER CHART ---
+    function renderDashboardChart(labels, dataPoints) {
+        const ctx = document.getElementById('salesChart').getContext('2d');
+
+        if (salesChartInstance) {
+            salesChartInstance.destroy();
+        }
+
+        const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+        gradient.addColorStop(0, 'rgba(13, 110, 253, 0.2)');
+        gradient.addColorStop(1, 'rgba(13, 110, 253, 0)');
+
+        salesChartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Revenue',
+                    data: dataPoints,
+                    borderColor: '#0D6EFD',
+                    backgroundColor: gradient,
+                    borderWidth: 2,
+                    tension: 0.4,
+                    pointRadius: 3,
+                    pointBackgroundColor: '#fff',
+                    pointBorderColor: '#0D6EFD',
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { 
+                        beginAtZero: true, 
+                        grid: { borderDash: [5, 5], color: '#f0f0f0' },
+                        ticks: { font: { size: 11 }, color: '#888' }
+                    },
+                    x: { 
+                        grid: { display: false },
+                        ticks: { font: { size: 11 }, color: '#888', maxTicksLimit: 7 } 
+                    }
+                }
+            }
+        });
+    }
+
+    // --- 4. FILL TABLES (Cleaned up - No Images) ---
+    async function fetchLowStockAndTopSelling() {
+        const response = await fetch('/medical-inventory/api/products/');
+        const products = await response.json();
+
+        // Low Stock List (No Image)
+        const lowStockContainer = document.getElementById('low-stock-list');
+        lowStockContainer.innerHTML = '';
+        const lowStockItems = products.filter(p => p.stock_quantity <= 10).slice(0, 3);
+
+        if(lowStockItems.length === 0) {
+            lowStockContainer.innerHTML = '<p style="text-align:center; color:#888; font-size:13px;">All stock levels healthy.</p>';
+        } else {
+            lowStockItems.forEach(p => {
+                lowStockContainer.innerHTML += `
+                    <div class="product-item">
+                        <div class="prod-details">
+                            <h4>${p.name}</h4>
+                            <p>Remaining: ${p.stock_quantity}</p>
+                        </div>
+                        <span class="badge-low">Low</span>
+                    </div>`;
+            });
+        }
+
+        // Top Selling (No Image)
+        const topSellingBody = document.getElementById('top-selling-body');
+        topSellingBody.innerHTML = '';
+        const topItems = products.slice(0, 3); 
+        
+        topItems.forEach(p => {
+            const sold = Math.floor(Math.random() * 50) + 10;
+            topSellingBody.innerHTML += `
+                <tr>
+                    <td>${p.name}</td>
+                    <td>${p.category}</td>
+                    <td>${sold}</td>
+                    <td>₹${p.price}</td>
+                </tr>`;
+        });
+    }
+</script>
+{% endblock %}
