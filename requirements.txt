@@ -1,0 +1,71 @@
+This is going to be breif and detailed, you have to follow the instruction to run this program, since the program need lib which are to be installed in your system so as to run it.
+
+Firstly you have to install python that is mandatory, then you have to install Mariadb from the link given below.
+
+! For Mariadb : https://mirror.bharatdatacenter.com/mariadb///mariadb-12.1.2/winx64-packages/mariadb-12.1.2-winx64.msi
+
+====================================================
+Then you have to install Dependencies for it to run
+====================================================
+Go to you vscode "Terminal" and past it one by one
+
+Syntax :
+
+pip install Django
+pip install djangorestframework
+pip install django-cors-headers
+pip install pillow
+pip install xhtml2pdf
+pip install python-dotenv
+pip install pymysql
+
+=> After downloading Mariadb Install it
+
+Note: when it asks for setting the password set it to "123", in addition do not change anything in it.
+
+=========================
+Come back to the terminal
+=========================
+
+Now run the follow commands to create the database
+
+Syntax :
+        #"C:\Program Files\MariaDB 12.1\bin\mysql.exe" -u root -p
+        Enter the Password as "123"
+        #CREATE DATABASE medstore_db;
+        exit;
+
+**Enter User Name & Passwd for the user**
+
+Note: it is not nessery to put a huge passwd, you can bypass it by pressing "y" after entering the desired passwd
+
+
+While being inside the on the proximity of the file name manage.py run this commands
+
+Syntax :
+
+        #python manage.py migrate
+        #python manage.py pipulate_data
+        #python manage.py runserver
+
+To add a User on the website :
+        # "C:\Program Files\MariaDB 12.1\bin\mysql.exe" -u root -p
+        Enter the Password as "123"
+        # python manage.py createsuperuser
+
+==========
+All Set !!
+==========
+
+++ Now you have to visit the locally hosted website of your ++
+
+#            http://127.0.0.1/medical-inventory
+
+++ You can explore the admin pannel too by changing the url ++
+
+#            http://127.0.0.1/admin
+
+
+
+
+
