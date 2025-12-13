@@ -30,7 +30,7 @@ Come back to the terminal
 Now run the follow commands to create the database
 
 Syntax :
-        #"C:\Program Files\MariaDB 12.1\bin\mysql.exe" -u root -p
+        #& "C:\Program Files\MariaDB 12.1\bin\mysql.exe" -u root -p
         Enter the Password as "123"
         #CREATE DATABASE medstore_db;
         exit;
@@ -45,7 +45,7 @@ While being inside the on the proximity of the file name manage.py run this comm
 Syntax :
 
         #python manage.py migrate
-        #python manage.py pipulate_data
+        #python manage.py populate_data
         #python manage.py runserver
 
 To add a User on the website :
